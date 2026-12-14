@@ -39,6 +39,12 @@ export default function MangaReader({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isRestoringPosition, setIsRestoringPosition] = useState(false);
   const [chapterDownload, setChapterDownload] = useState(null); // { kind, text }
+  const [scrollDistance, setScrollDistance] = useState(() => {
+    const saved = Number(storage.get("mangaScrollDistance"));
+    return Number.isFinite(saved) && saved >= 100
+      ? Math.min(1000, saved)
+      : 300;
+  });
 
   const containerRef = useRef(null);
   const scrollContainerRef = useRef(null);
@@ -55,6 +61,9 @@ export default function MangaReader({
 
   const latestPageRef = useRef(initialPage || 1);
   const latestRatioRef = useRef(initialScrollRatio || 0);
+
+  const scrollDistanceRef = useRef(scrollDistance);
+  scrollDistanceRef.current = scrollDistance;
 
   const currentChapterRef = useRef(currentChapter);
   currentChapterRef.current = currentChapter;
@@ -604,7 +613,11 @@ export default function MangaReader({
           if (viewMode === "paginated") {
             goToNextPage();
           } else if (scrollContainerRef.current) {
-            scrollContainerRef.current.scrollBy({ top: 300, behavior: "smooth" });
+            e.preventDefault();
+            scrollContainerRef.current.scrollBy({
+              top: scrollDistanceRef.current,
+              behavior: "smooth",
+            });
           }
           break;
 
@@ -615,7 +628,11 @@ export default function MangaReader({
           if (viewMode === "paginated") {
             goToPrevPage();
           } else if (scrollContainerRef.current) {
-            scrollContainerRef.current.scrollBy({ top: -300, behavior: "smooth" });
+            e.preventDefault();
+            scrollContainerRef.current.scrollBy({
+              top: -scrollDistanceRef.current,
+              behavior: "smooth",
+            });
           }
           break;
 
@@ -624,7 +641,10 @@ export default function MangaReader({
           cancelRestoration();
           if (viewMode === "vertical" && scrollContainerRef.current) {
             e.preventDefault();
-            scrollContainerRef.current.scrollBy({ top: 400, behavior: "smooth" });
+            scrollContainerRef.current.scrollBy({
+              top: scrollDistanceRef.current,
+              behavior: "smooth",
+            });
           } else if (viewMode === "paginated") {
             e.preventDefault();
             goToNextPage();
@@ -635,7 +655,10 @@ export default function MangaReader({
           cancelRestoration();
           if (viewMode === "vertical" && scrollContainerRef.current) {
             e.preventDefault();
-            scrollContainerRef.current.scrollBy({ top: -400, behavior: "smooth" });
+            scrollContainerRef.current.scrollBy({
+              top: -scrollDistanceRef.current,
+              behavior: "smooth",
+            });
           } else if (viewMode === "paginated") {
             e.preventDefault();
             goToPrevPage();
@@ -776,6 +799,45 @@ export default function MangaReader({
         </div>
 
         <div className="manga-reader-topbar-right">
+          {/* Keyboard scroll distance (Left/Right in vertical mode) */}
+          {viewMode === "vertical" && (
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                padding: "0 10px",
+                fontSize: 12,
+                color: "var(--text3)",
+              }}
+              title="Keyboard scroll distance — Left / Right arrows"
+            >
+              <span>Scroll</span>
+              <input
+                type="range"
+                min={100}
+                max={1000}
+                step={50}
+                value={scrollDistance}
+                onChange={(e) => {
+                  const value = Number(e.target.value);
+                  setScrollDistance(value);
+                  storage.set("mangaScrollDistance", value);
+                  resetControlsTimer();
+                }}
+                style={{ width: 90, accentColor: "var(--red)", cursor: "pointer" }}
+              />
+              <span
+                style={{
+                  minWidth: 44,
+                  textAlign: "right",
+                  fontVariantNumeric: "tabular-nums",
+                }}
+              >
+                {scrollDistance}px
+              </span>
+            </div>
+          )}
           {/* Save this chapter's pages to disk */}
           <button
             className="btn btn-ghost btn-icon"
